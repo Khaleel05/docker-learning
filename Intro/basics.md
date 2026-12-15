@@ -33,15 +33,20 @@ A **plain-text file of instructions** that Docker follows to **build an image**.
 Key distinction: **`RUN` happens when the image is built, `CMD` happens when the container starts.**
  
 ```dockerfile
-FROM node:14
+FROM python:3.12-slim
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        pkg-config \
+        default-libmysqlclient-dev \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
 COPY . .
-EXPOSE 3000
-CMD ["node", "index.js"]
+RUN pip install flask mysqlclient
+COPY . .
+EXPOSE 5002
+CMD ["python", "app.py"]
 ```
-`package*.json` is copied before the rest of the code so the `npm install` layer stays cached when only your code changes.
+`the packages in the first RUN` is copied before the rest of the code so the `pip install flask mysqlclient` layer stays cached when only your code changes.
  
 ### Registry
 A **system for storing and sharing images**.
@@ -183,4 +188,4 @@ Orchestration tools are used for large-scale deployments, high availability, and
 > **Compose** → `docker compose up` → many **Containers** on a shared **Network**
  
 **Analogy:** Dockerfile = recipe · Image = the cooked dish, frozen and packaged · Container = a portion served and being eaten · Registry = the supermarket freezer · Compose = the menu for a full meal.
- 
+
